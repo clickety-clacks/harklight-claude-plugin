@@ -1,0 +1,17 @@
+{
+  "name": "harklight",
+  "displayName": "Harklight",
+  "version": "0.1.0",
+  "description": "Receive Harklight answers and Chat in the open Claude Code conversation that sent the request.",
+  "author": {"name": "Clickety Clacks", "url": "https://harklight.net"},
+  "license": "MIT",
+  "homepage": "https://harklight.net",
+  "repository": "https://github.com/clickety-clacks/harklight-claude-plugin",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://app.harklight.net/account/setup",
+  "supportUrl": "https://harklight.net/privacy/",
+  "privacyPolicyUrl": "https://harklight.net/privacy/",
+  "termsOfServiceUrl": "https://harklight.net/terms/",
+  "network": {"hosts": []},
+  "channels": [{"server": "harklight", "displayName": "Harklight"}]
+}
