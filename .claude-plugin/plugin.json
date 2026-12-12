@@ -11,7 +11,7 @@
   "documentationUrl": "https://app.harklight.net/account/setup",
   "supportUrl": "https://harklight.net/privacy/",
   "privacyPolicyUrl": "https://harklight.net/privacy/",
-  "termsOfServiceUrl": "https://harklight.net/terms/",
+  "termsOfServiceUrl": "https://harklight.net/terms/personal/",
   "network": {"hosts": []},
   "channels": [{"server": "harklight", "displayName": "Harklight"}]
 }

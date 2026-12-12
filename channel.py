@@ -75,18 +75,19 @@ def mcp(start):
 
 
 def main():
-    opted_in = os.environ.get("HARKLIGHT_CLAUDE_CHANNEL_SESSION")
-    if not opted_in:
-        mcp(lambda: None)
-        return
-    session = UUID(opted_in)
-    directory = Path("/tmp") / f"harklight-claude-{session}"
-    path = directory / "channel.sock"
     if sys.argv[1:] == ["retire"]:
         event = json.load(sys.stdin)
-        if event.get("session_id") == str(session):
-            path.unlink(missing_ok=True)
+        session = UUID(event["session_id"])
+        (Path("/tmp") / f"harklight-claude-{session}" / "channel.sock").unlink(missing_ok=True)
         return
+    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not session_id:
+        print("Harklight Channel: Claude Code did not provide a session ID.", file=sys.stderr)
+        mcp(lambda: None)
+        return
+    session = UUID(session_id)
+    directory = Path("/tmp") / f"harklight-claude-{session}"
+    path = directory / "channel.sock"
     directory.mkdir(mode=0o700, exist_ok=True, parents=False)
     metadata = directory.stat()
     if metadata.st_uid != os.getuid() or metadata.st_mode & 0o077:
