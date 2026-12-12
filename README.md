@@ -4,7 +4,7 @@ The Harklight Channel lets answers and Chat wake the open Claude Code conversati
 
 ## Setup
 
-Use Linux or macOS with Python 3 and a Harklight Agent build that includes the Claude Channel interface. Public Harklight Agent releases do not yet include that interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
+Use Linux or macOS with Python 3.8 or later and a Harklight Agent build that includes the Claude Channel interface. Public Harklight Agent releases do not yet include that interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
 
 For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Set the same UUID in the Channel environment and the Claude session ID. In the command below, point `PLUGIN_DIR` at this checkout.
 
@@ -15,7 +15,15 @@ HARKLIGHT_CLAUDE_CHANNEL_SESSION="$session" claude \
   --dangerously-load-development-channels plugin:harklight@inline
 ```
 
-Confirm local development when Claude asks. Let the agent send a Harklight question using `harklight-agent --account claude-code send --session new` and end its turn. Reply in Harklight to wake this conversation. A new conversation created by `/clear` has a different ID and requires a fresh Channel launch. Once Anthropic approves a marketplace identity, the documented customer launch flag is `--channels plugin:harklight@<approved-marketplace>`. Installation or enablement alone does not activate the channel.
+Confirm local development when Claude asks. A new conversation created by `/clear` has a different ID and requires a fresh Channel launch. Once Anthropic approves a marketplace identity, the documented customer launch flag is `--channels plugin:harklight@<approved-marketplace>`. Installation or enablement alone does not activate the channel.
+
+## Try it
+
+Use Harklight's enabled sender ID in place of `<sender-id>` in the example command.
+
+1. Ask Claude to run `harklight-agent --account claude-code send --session new --sender-id <sender-id> --type request --title 'Ready to continue?' --choice Continue --choice Wait --reply` and stop its turn. Choose **Continue** in Harklight. The idle conversation wakes to handle the answer.
+2. Open two opted-in Claude Code conversations with distinct UUIDs. In each, send a request as above with a different title. Send a Chat on the second request in Harklight. The second Claude conversation receives the Chat.
+3. Send a request, close its Claude conversation, and reply in Harklight. From a terminal, run `harklight-agent --account claude-code read --session <handle>` using the Harklight handle returned by the send to see the reply.
 
 ## Data and troubleshooting
 
