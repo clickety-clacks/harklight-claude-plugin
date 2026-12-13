@@ -4,9 +4,9 @@ The Harklight Channel lets answers and Chat wake the open Claude Code conversati
 
 ## Setup
 
-Use Linux or macOS with Python 3.8 or later and a Harklight Agent build that includes the Claude Channel interface. Public Harklight Agent releases do not yet include that interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
+Use Linux or macOS with Python 3.8 or later and Harklight Agent 0.2.35 or later, which includes the Claude Channel interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
 
-For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Point `PLUGIN_DIR` at this checkout.
+For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Check out plugin tag `0.1.0` and point `PLUGIN_DIR` at that checkout.
 
 ```sh
 claude --plugin-dir "$PLUGIN_DIR" \
@@ -15,7 +15,7 @@ claude --plugin-dir "$PLUGIN_DIR" \
 
 Confirm local development when Claude asks. Claude Code supplies the session ID to both the Channel and commands run in the conversation. This requires a Claude Code version that sets `CLAUDE_CODE_SESSION_ID` for stdio MCP servers.
 
-Customers will need an Agent release with the interface and a marketplace identity approved for Channels. Claude Code currently requires `claude --channels plugin:harklight@<approved-marketplace>` for each launch under that identity. Installing the plugin alone does not enable event delivery. Claude can start the plugin but discard Channel notifications if loading the Channel was not approved.
+Customers need a marketplace identity approved for Channels. Claude Code currently requires `claude --channels plugin:harklight@<approved-marketplace>` for each launch under that identity. Installing the plugin alone does not enable event delivery. Claude can start the plugin but discard Channel notifications if loading the Channel was not approved.
 
 After `/clear` or switching conversations with interactive `/resume`, restart Claude with the Channel enabled. To reopen an existing conversation, pass `--resume <session-id>` so Claude uses the same ID for the plugin and the conversation.
 
