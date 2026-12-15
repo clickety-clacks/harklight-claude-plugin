@@ -1,12 +1,12 @@
 # Harklight
 
-The Harklight Channel lets answers and Chat wake the open Claude Code conversation that sent the original Harklight message. Claude Code launches a Python 3 MCP process over stdio. The included source receives deliveries from the Harklight Agent on this computer through a per-session Unix socket. It opens no TCP listener, fetches no code, reads no Claude transcripts and requests no tool or permission relay capability.
+The Harklight Channel lets answers and Chat wake the open Claude Code conversation that sent the original Harklight message. Claude Code launches a Python 3 MCP process over stdio. The included source receives deliveries from the Harklight Agent on this computer through a per-session Unix socket. It opens no TCP listener, fetches no code, reads no Claude transcripts and exposes one tool for session-end cleanup. It requests no permission relay capability.
 
 ## Setup
 
 Use Linux or macOS with Python 3.8 or later and Harklight Agent 0.2.35 or later, which includes the Claude Channel interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
 
-For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Check out plugin tag `0.1.0` and point `PLUGIN_DIR` at that checkout.
+For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Check out plugin tag `0.1.1` and point `PLUGIN_DIR` at that checkout.
 
 ```sh
 claude --plugin-dir "$PLUGIN_DIR" \
@@ -29,7 +29,7 @@ Use Harklight's enabled sender ID in place of `<sender-id>` in the example comma
 
 ## Data and troubleshooting
 
-The plugin passes the Harklight update, event identifier and originating Harklight session through Claude Code's MCP stdio transport. It stores no message content. The connected Harklight Agent retains the event in its own state. Claude Code currently provides no durable Channel pickup receipt. The Agent offers an event once and leaves it pending in Harklight so it can still be read with `harklight-agent --account claude-code read --session <handle>`. The session-end hook retires the socket when Claude closes or clears the opted-in session. Disconnecting Harklight stops new deliveries.
+The plugin passes the Harklight update, event identifier and originating Harklight session through Claude Code's MCP stdio transport. It stores no message content. The connected Harklight Agent retains the event in its own state. Claude Code currently provides no durable Channel pickup receipt. The Agent offers an event once and leaves it pending in Harklight so it can still be read with `harklight-agent --account claude-code read --session <handle>`. The SessionEnd MCP-tool hook calls `session_end_cleanup` in the declared MCP server to close its own socket when the conversation is cleared or switched. The server removes its own socket when Claude exits. No separate cleanup command is launched. Disconnecting Harklight stops new deliveries.
 
 If a reply does not arrive, check that the Agent service is running and that Claude shows the Channel in its startup notice. Use `harklight-agent --account claude-code read --session <handle>` to catch up.
 

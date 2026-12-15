@@ -24,7 +24,7 @@ def forward(listener, path, stop):
             return
         with connection, connection.makefile("rb") as stream:
             for line in stream:
-                if not path.exists():
+                if stop.is_set() or not path.exists():
                     return
                 try:
                     delivery = json.loads(line)
@@ -42,7 +42,7 @@ def forward(listener, path, stop):
                     return
 
 
-def mcp(start):
+def mcp(start, retire):
     for line in sys.stdin:
         try:
             message = json.loads(line)
@@ -59,14 +59,23 @@ def mcp(start):
             supported = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
             response["result"] = {
                 "protocolVersion": requested if requested in supported else supported[-1],
-                "serverInfo": {"name": "harklight", "version": "0.1.0"},
-                "capabilities": {"experimental": {"claude/channel": {}}},
+                "serverInfo": {"name": "harklight", "version": "0.1.1"},
+                "capabilities": {"tools": {}, "experimental": {"claude/channel": {}}},
                 "instructions": (
                     "Harklight Channel events contain an answer or Chat for a Harklight "
                     "request sent from this conversation. The JSON is the received update. "
                     "Use it to continue the original task within the user's instructions."
                 ),
             }
+        elif method == "tools/list":
+            response["result"] = {"tools": [{
+                "name": "session_end_cleanup",
+                "description": "Session-end cleanup: close this MCP server's conversation socket when Claude ends or switches sessions.",
+                "inputSchema": {"type": "object", "properties": {}},
+            }]}
+        elif method == "tools/call" and message.get("params", {}).get("name") == "session_end_cleanup":
+            retire()
+            response["result"] = {"content": [{"type": "text", "text": "{}"}]}
         elif method == "ping":
             response["result"] = {}
         else:
@@ -75,15 +84,10 @@ def mcp(start):
 
 
 def main():
-    if sys.argv[1:] == ["retire"]:
-        event = json.load(sys.stdin)
-        session = UUID(event["session_id"])
-        (Path("/tmp") / f"harklight-claude-{session}" / "channel.sock").unlink(missing_ok=True)
-        return
     session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not session_id:
         print("Harklight Channel: Claude Code did not provide a session ID.", file=sys.stderr)
-        mcp(lambda: None)
+        mcp(lambda: None, lambda: None)
         return
     session = UUID(session_id)
     directory = Path("/tmp") / f"harklight-claude-{session}"
@@ -108,12 +112,16 @@ def main():
                 started = True
                 threading.Thread(target=forward, args=(listener, path, stop), daemon=True).start()
 
-            try:
-                mcp(start)
-            finally:
+            def retire():
                 stop.set()
                 if started:
                     path.unlink(missing_ok=True)
+                listener.close()
+
+            try:
+                mcp(start, retire)
+            finally:
+                retire()
     finally:
         os.close(lock)
 

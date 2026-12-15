@@ -1,8 +1,8 @@
 {
   "hooks": {
     "SessionEnd": [
-      {"hooks": [
-        {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/channel.py\" retire"}
+      {"matcher": "clear|resume", "hooks": [
+        {"type": "mcp_tool", "server": "plugin:harklight:harklight", "tool": "session_end_cleanup"}
       ]}
     ]
   }
