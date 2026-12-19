@@ -68,7 +68,7 @@ Your Harklight connection stays. To remove that too, see the [Agent's instructio
 - **The request was sent before you installed the plugin, or outside this conversation.** The plugin doesn't bring those replies. To see one, ask Claude to read it, or run `harklight-agent --account claude-code read --session <handle>` with the handle Claude got when it sent the request.
 - **You left the conversation with `/clear` or `/resume` while a reply was waiting**, because Claude was busy or you had pressed Esc. Go back to the conversation and send a message, and the reply follows. If you closed Claude Code in between, the reply is not delivered again, but it can still be read the same way.
 
-The plugin brings answers and Chat. It does not wake Claude when you only dismiss or acknowledge a message.
+The plugin brings answers and Chat. Pressing **Seen** on a message or **No comment** on a request also starts a turn.
 
 ## What has been tested
 

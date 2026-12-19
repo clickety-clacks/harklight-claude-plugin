@@ -3,8 +3,8 @@
 const AGENT = ['harklight-agent', '--account', 'claude-code']
 const NOTE = 'Harklight replies arrive in this conversation by themselves. When you send a Harklight ' +
   'message from here with the claude-code account, end your turn: the person\'s answer or Chat starts a new ' +
-  'turn here, sent by the harklight plugin, even if you are idle. Dismissing or acknowledging a message ' +
-  'does not. Do not start `harklight-agent listen` for those messages, and do not tell the user to come ' +
+  'turn here, sent by the harklight plugin, even if you are idle. Seen and No comment also start a turn ' +
+  'here. Do not start `harklight-agent listen` for those messages, and do not tell the user to come ' +
   'back or to let you know when they have replied.'
 const NO_LISTENER = 'This command was not run. The message was sent from this conversation, so the ' +
   'Harklight plugin brings its answer or Chat here by itself, and a listener would deliver it twice. If the ' +
@@ -19,6 +19,7 @@ let held = []    // replies not delivered yet, tried again after each turn
 function answer(outcome, raw) {
   if (outcome?.kind === 'reply') return outcome.text
   if (outcome?.kind === 'no_comment') return 'No comment (the person gave no answer)'
+  if (outcome?.kind === 'seen' || outcome?.kind === 'acknowledged') return 'Seen (the person marked the message as seen)'
   if (outcome?.kind !== 'choice') return JSON.stringify(raw === undefined ? outcome : raw)
   const value = raw === undefined || raw === outcome.label ? '' : '\nValue: ' + JSON.stringify(raw)
   return outcome.label + value + (outcome.note ? '\nNote: ' + outcome.note : '')

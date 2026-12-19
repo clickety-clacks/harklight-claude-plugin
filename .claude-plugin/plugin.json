@@ -1,7 +1,7 @@
 {
   "name": "harklight",
   "displayName": "Harklight",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Harklight answers and Chat arrive in the Claude Code conversation that asked.",
   "author": {"name": "Clickety Clacks", "url": "https://harklight.net"},
   "license": "MIT",
