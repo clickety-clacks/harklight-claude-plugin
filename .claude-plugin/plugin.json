@@ -9,7 +9,7 @@
   "repository": "https://github.com/clickety-clacks/harklight-claude-plugin",
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://app.harklight.net/account/setup",
-  "supportUrl": "https://harklight.net/privacy/",
+  "supportUrl": "https://github.com/clickety-clacks/harklight-claude-plugin#support",
   "privacyPolicyUrl": "https://harklight.net/privacy/",
   "termsOfServiceUrl": "https://harklight.net/terms/personal/",
   "engines": {"claude-code": ">=2.1.336"},

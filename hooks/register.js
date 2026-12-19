@@ -2,16 +2,17 @@
 // channel.py receives them from the Harklight Agent on this computer.
 const AGENT = ['harklight-agent', '--account', 'claude-code']
 const NOTE = 'Harklight replies arrive in this conversation by themselves. When you send a Harklight ' +
-  'message with the claude-code account, end your turn: the person\'s answer or Chat starts a new turn ' +
-  'here, sent by the harklight plugin, even if you are idle. Do not start `harklight-agent listen`, and ' +
-  'do not tell the user to come back or to let you know when they have replied.'
-const NO_LISTENER = 'This command was not run. The Harklight plugin already delivers replies to this ' +
-  'conversation by itself, so a listener would deliver each one twice. If the command also did something ' +
-  'else, such as sending a message, run that part alone, then end your turn. To catch up on a request ' +
-  'sent before the plugin was installed, use `harklight-agent --account claude-code read --session <handle>`.'
+  'message from here with the claude-code account, end your turn: the person\'s answer or Chat starts a new ' +
+  'turn here, sent by the harklight plugin, even if you are idle. Dismissing or acknowledging a message ' +
+  'does not. Do not start `harklight-agent listen` for those messages, and do not tell the user to come ' +
+  'back or to let you know when they have replied.'
+const NO_LISTENER = 'This command was not run. The message was sent from this conversation, so the ' +
+  'Harklight plugin brings its answer or Chat here by itself, and a listener would deliver it twice. If the ' +
+  'command also did something else, such as sending the message, run that part alone, then end your turn.'
+const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g
 
 let child = null // { id, token, ready } for the open conversation
-let held = []    // replies Claude Code refused after Esc, kept for the next turn
+let held = []    // replies not delivered yet, tried again after each turn
 
 // ---- What Claude and the user read
 
@@ -26,7 +27,6 @@ function answer(outcome, raw) {
 function describe(update, session, title) {
   const { kind, data } = update
   const lines = ['Harklight ' + (kind === 'entry' ? 'Chat' : 'answer') + ' from the person']
-  if (title) lines.push('Request: ' + title)
   if (kind === 'entry') {
     lines.push('Chat: ' + data.text)
     for (const file of data.files ?? []) lines.push('File: ' + file.name + ' (file ID ' + file.file_id + ')')
@@ -42,6 +42,8 @@ function describe(update, session, title) {
     } else lines.push('Answer: ' + answer(outcome, raw))
     if (selections) lines.push('Selections: ' + JSON.stringify(selections))
   }
+  // After the answer: the VS Code panel shows only a message's first lines.
+  if (title) lines.push('Request: ' + title)
   const ids = ['item ' + data.item_id]
   if (data.entry_id) ids.push('entry ' + data.entry_id)
   if (data.answer_id) ids.push('answer ' + data.answer_id)
@@ -58,11 +60,34 @@ async function titleOf($, data) {
   } catch { return '' }
 }
 
+// ---- Commands Claude runs
+
+// Whether a shell command runs `harklight-agent --account claude-code <name>`,
+// not merely quotes it.
+function runs(command, name) {
+  return command
+    .replace(/\\\n/g, ' ')
+    .replace(/<<-?\s*(['"]?)(\w+)\1(.*)\n[\s\S]*?\n\s*\2(?=\n|$)/g, '$3') // text given to another command
+    .replace(/"((?:\\[\s\S]|[^"\\])*)"|'([^']*)'/g, (_, double, single) => /^[\w=.\/-]+$/.test(double ?? single) ? double ?? single : '_')
+    .split(/[;&|()`\n]/)
+    .some(part => {
+      const words = part.trim().split(/\s+/)
+      const start = words.findIndex(word => /(^|\/)harklight-agent$/.test(word))
+      const before = words.slice(0, Math.max(start, 0))
+      return start >= 0 && before.every(word => /^(\w+=.*|if|then|do|while|until|!|\{|env|exec|nohup|time|timeout|[\d.]+[smh]?)$/.test(word)) &&
+        / --account[ =]claude-code( |$)/.test(words.join(' ')) && words.includes(name, start + 1)
+    })
+}
+
 // ---- Delivery
+
+async function serviceRuns($) {
+  try { return (await $.process.run([...AGENT, 'service', 'status'])).exitCode === 0 } catch { return false }
+}
 
 async function submit($, id, text) {
   // A reply belongs to the conversation that asked, never to the one opened since.
-  if ((await $.session.id()) !== id) return
+  if ((await $.session.id()) !== id) { held.push({ id, text }); return }
   let reason
   try { reason = (await $.prompt.submit({ text }))?.drop ?? '' } catch (error) { reason = String(error?.message ?? error) }
   $.ui.log('reply ' + (reason || 'delivered'), { to: 'debug' })
@@ -139,14 +164,22 @@ export function register(on) {
     if (!(await child?.ready)) return result
     return { ...result, blocks: [...result.blocks, { name: 'harklight', text: NOTE }] }
   })
-  // The Agent's skill asks Claude to start a listener after each send. Skip it when
-  // this plugin and the Agent's reply service are both working.
-  on('tool.call', { tool: ['Bash', 'Monitor'], command: /harklight-agent(\\\n|[^|;&\n])*\blisten\s+--/ }, async ($, e, next) => {
-    if (!e.command.includes('claude-code') || !(await child?.ready)) return next(e)
-    try {
-      const { exitCode } = await $.process.run([...AGENT, 'service', 'status'])
-      if (exitCode === 0) return { deny: NO_LISTENER }
-    } catch {}
-    return next(e)
+  // The Agent's skill asks Claude to start a listener after each send. Skip it for a
+  // message sent from this conversation while the plugin was listening: the Agent
+  // brings that reply here. Any other listener runs as usual.
+  on('tool.call', { tool: ['Bash', 'Monitor'], command: /harklight-agent/ }, async ($, e, next) => {
+    const me = child
+    if (!(await me?.ready)) return next(e)
+    const sends = runs(e.command, 'send')
+    if (runs(e.command, 'listen')) {
+      let ours = sends
+      for (const id of e.command.match(ID) ?? []) ours ||= (await $.store.get(id)) === me.id
+      if (ours && await serviceRuns($)) return { deny: NO_LISTENER }
+    }
+    const result = await next(e)
+    if (sends && !result.deny && !result.isError) {
+      for (const id of new Set((e.command + ' ' + result.text).match(ID))) await $.store.set(id, me.id)
+    }
+    return result
   })
 }

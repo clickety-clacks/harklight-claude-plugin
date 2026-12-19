@@ -2,7 +2,7 @@
 
 When Claude asks you something through Harklight, your answer and Chat arrive in the Claude Code conversation that asked. Claude wakes up and carries on, even if it was idle. Start Claude Code the way you always do.
 
-Each reply arrives once, and only in the conversation that asked. That holds when you use `/clear`, switch conversations with `/resume`, or close Claude Code and open the conversation again later. If Claude is busy, the reply waits for it to finish. If you stopped Claude with Esc, the reply arrives after your next message.
+Each reply arrives once, and only in the conversation that asked. That holds when you use `/clear`, switch conversations with `/resume`, or close Claude Code and open the conversation again later. If Claude is busy, the reply waits for it to finish. If you stopped Claude with Esc, the reply arrives after your next message. A reply to a question from before `/clear` waits until you go back to that conversation with `/resume`.
 
 ## What you need
 
@@ -25,6 +25,12 @@ claude plugin install harklight --marketplace clickety-clacks/harklight-claude-p
 ```
 
 Then start `claude`. In a conversation that is already open, run `/reload-plugins`.
+
+### In VS Code
+
+1. Trust the folder in VS Code, then answer Claude's own question, “Trust this folder in Claude Code?”. Until you do, `/plugins` stays on “Loading plugins…”.
+2. In the Claude panel, run `/plugins`, open **Marketplaces** and add `clickety-clacks/harklight-claude-plugin`.
+3. Open **Plugins**, choose **Install** for Harklight, then **Install for you**. You don't need to restart.
 
 ## Try it
 
@@ -55,25 +61,29 @@ Your Harklight connection stays. To remove that too, see the [Agent's instructio
 
 ## If a reply doesn't arrive
 
-- **Claude Code shows “Harklight replies cannot reach this conversation”.** The rest of the line says why. Install Python 3 if `python3` is missing. If the conversation is open in another window, that window gets the replies.
+- **Claude Code shows “Harklight replies cannot reach this conversation”.** The rest of the line says why. Install Python 3 if `python3` is missing. If the conversation is open in another window, that window gets the replies. To get them here, close the other one and reopen this conversation. If it says the helper stopped, close Claude Code and open the conversation again with `claude --resume`.
 - **The install command says `unknown option '--marketplace'`, or that harklight needs a newer Claude Code.** Run `claude update`, then install again.
-- **Nothing is shown.** Run `claude --version`. Versions before 2.1.323 can install the plugin but can't run it, and don't say so. Then run `/plugin` and check that harklight is enabled. Run `claude plugin test` in an empty folder: it says if mods are turned off on your computer. A setting named `disableAllHooks` turns them off too.
+- **Nothing is shown.** Run `claude --version`. Versions before 2.1.323 can install the plugin but can't run it, and don't say so. Then run `/plugin` and check that harklight is enabled and that the top line counts it as an active mod. If it doesn't, mods may be turned off, by the `disableAllHooks` setting or by your administrator.
 - **Check the Agent.** Run `harklight-agent --account claude-code service status`.
-- **Only requests sent while the plugin is running are covered.** To see any other reply, ask Claude to read it, or run `harklight-agent --account claude-code read --session <handle>` with the handle Claude got when it sent the request.
-- **You used `/clear` while a reply was still waiting**, because Claude was busy or you had pressed Esc. That reply is not delivered, but it can still be read the same way.
+- **The request was sent before you installed the plugin, or outside this conversation.** The plugin doesn't bring those replies. To see one, ask Claude to read it, or run `harklight-agent --account claude-code read --session <handle>` with the handle Claude got when it sent the request.
+- **You left the conversation with `/clear` or `/resume` while a reply was waiting**, because Claude was busy or you had pressed Esc. Go back to the conversation and send a message, and the reply follows. If you closed Claude Code in between, the reply is not delivered again, but it can still be read the same way.
 
 The plugin brings answers and Chat. It does not wake Claude when you only dismiss or acknowledge a message.
 
 ## What has been tested
 
-Tested end to end on Linux in a terminal, with Claude Code 2.1.336, 2.1.352 and 2.1.353, Harklight Agent 0.2.44 and a self-hosted Harklight Server 0.2.73.
+Tested end to end with Harklight Agent 0.2.44 and Harklight Server 0.2.73:
 
-<!-- PLATFORM RESULTS: fill in from the platform test before release. -->
-Not yet tested: macOS, the Claude Desktop app, the VS Code extension and Hosted Harklight.
+- Linux, in a terminal: Claude Code 2.1.336, 2.1.352 and 2.1.353, with both a self-hosted Server and Hosted Harklight on a test system.
+- macOS, in a terminal: Claude Code 2.1.353.
+- VS Code on macOS: extension 2.1.353.
+
+<!-- PLATFORM RESULTS: fill in the Desktop result from the platform test before release. -->
+Not yet tested: the Claude Desktop app.
 
 ## How it works
 
-Claude Code starts a small Python helper for the open conversation. The Harklight Agent on your computer hands each reply to the helper through a private local socket, and the plugin adds it to the conversation. The plugin opens no network connection of its own and stores nothing. While it is working, it also stops Claude from starting the Agent's own background listener, which would deliver each reply a second time.
+Claude Code starts a small Python helper for the open conversation. The Harklight Agent on your computer hands each reply to the helper through a private local socket, and the plugin adds it to the conversation. The plugin opens no network connection of its own. It remembers which Harklight sessions each conversation started, and stores none of your messages. For those it also stops Claude from starting the Agent's own background listener, which would deliver each reply a second time.
 
 ## Support
 
