@@ -1,36 +1,93 @@
-# Harklight
+# Harklight for Claude Code
 
-The Harklight Channel lets answers and Chat wake the open Claude Code conversation that sent the original Harklight message. Claude Code launches a Python 3 MCP process over stdio. The included source receives deliveries from the Harklight Agent on this computer through a per-session Unix socket. It opens no TCP listener, fetches no code, reads no Claude transcripts and exposes one tool for session-end cleanup. It requests no permission relay capability.
+When Claude asks you something through Harklight, your answer and Chat arrive in the Claude Code conversation that asked. Claude wakes up and carries on, even if it was idle. Start Claude Code the way you always do.
 
-## Setup
+Each reply arrives once, and only in the conversation that asked. That holds when you use `/clear`, switch conversations with `/resume`, or close Claude Code and open the conversation again later. If Claude is busy, the reply waits for it to finish. If you stopped Claude with Esc, the reply arrives after your next message. A reply to a question from before `/clear` waits until you go back to that conversation with `/resume`.
 
-Use Linux or macOS with Python 3.8 or later and Harklight Agent 0.2.35 or later, which includes the Claude Channel interface. Set up the Agent connection as `claude-code` using the [Harklight setup guide](https://app.harklight.net/account/setup). Claude Code must be signed into an eligible Claude account, and Channels must be available for the account.
+## What you need
 
-For authorized development testing, launch a new Claude Code session from an empty scratch workspace. Check out plugin tag `0.1.1` and point `PLUGIN_DIR` at that checkout.
+- Claude Code 2.1.336 or later. Check with `claude --version`, and update with `claude update`.
+- Python 3.8 or later, available as `python3`.
+- Linux or macOS.
+- Harklight Agent 0.2.35 or later, connected with `harklight-agent setup --account claude-code`. See [Harklight setup](https://app.harklight.net/account/setup).
+
+## Before you install
+
+- **A yes in Harklight does not skip Claude Code's own permission prompt.** If Claude Code asks before running a command, that prompt still waits for you on the computer.
+- **The plugin runs with your permissions**, like any program you install. It is a Claude Code "mod": code that runs inside Claude Code. Anthropic has not reviewed it.
+- **It can be turned off by others.** An administrator can block mods, and Anthropic can turn installed mods off. Replies then stop arriving by themselves, and you can still read them in Harklight.
+- Harklight is not for people under 18.
+
+## Install
 
 ```sh
-claude --plugin-dir "$PLUGIN_DIR" \
-  --dangerously-load-development-channels plugin:harklight@inline
+claude plugin install harklight --marketplace clickety-clacks/harklight-claude-plugin
 ```
 
-Confirm local development when Claude asks. Claude Code supplies the session ID to both the Channel and commands run in the conversation. This requires a Claude Code version that sets `CLAUDE_CODE_SESSION_ID` for stdio MCP servers.
+Then start `claude`. In a conversation that is already open, run `/reload-plugins`.
 
-Customers need a marketplace identity approved for Channels. Claude Code currently requires `claude --channels plugin:harklight@<approved-marketplace>` for each launch under that identity. Installing the plugin alone does not enable event delivery. Claude can start the plugin but discard Channel notifications if loading the Channel was not approved.
+### In VS Code
 
-After `/clear` or switching conversations with interactive `/resume`, restart Claude with the Channel enabled. To reopen an existing conversation, pass `--resume <session-id>` so Claude uses the same ID for the plugin and the conversation.
+1. Trust the folder. If the bottom left of the window says **Restricted Mode**, select it and choose **Trust**. If Claude then asks “Trust this folder in Claude Code?”, answer that too. Until you do, `/plugins` stays on “Loading plugins…”.
+2. In the Claude panel, run `/plugins`, open **Marketplaces** and add `clickety-clacks/harklight-claude-plugin`.
+3. Open **Plugins**, choose **Install** for Harklight, then **Install for you**. You don't need to restart.
 
 ## Try it
 
-Use Harklight's enabled sender ID in place of `<sender-id>` in the example command.
+1. Ask Claude: “Ask me through Harklight whether to continue, then wait for my answer.”
+2. Answer in Harklight. Claude picks up your answer in the same conversation.
 
-1. Ask Claude to run `harklight-agent --account claude-code send --session new --sender-id <sender-id> --type request --title 'Ready to continue?' --choice Continue --choice Wait --reply` and stop its turn. Choose **Continue** in Harklight. The idle conversation wakes to handle the answer.
-2. Launch two separate Claude Code conversations with the Channel enabled. In each, send a request as above with a different title. Send a Chat on the second request in Harklight. The second Claude conversation receives the Chat.
-3. Send a request, close its Claude conversation, and reply in Harklight. From a terminal, run `harklight-agent --account claude-code read --session <handle>` using the Harklight handle returned by the send to see the reply.
+## Update
 
-## Data and troubleshooting
+Updates from our plugin list are off by default. To turn them on, run `/plugin` in Claude Code, go to the **Marketplaces** tab, select **harklight**, then choose **Turn on auto-update**.
 
-The plugin passes the Harklight update, event identifier and originating Harklight session through Claude Code's MCP stdio transport. It stores no message content. The connected Harklight Agent retains the event in its own state. Claude Code currently provides no durable Channel pickup receipt. The Agent offers an event once and leaves it pending in Harklight so it can still be read with `harklight-agent --account claude-code read --session <handle>`. The SessionEnd MCP-tool hook calls `session_end_cleanup` in the declared MCP server to close its own socket when the conversation is cleared or switched. The server removes its own socket when Claude exits. No separate cleanup command is launched. Disconnecting Harklight stops new deliveries.
+To update by hand:
 
-If a reply does not arrive, check that the Agent service is running and that Claude shows the Channel in its startup notice. Use `harklight-agent --account claude-code read --session <handle>` to catch up.
+```sh
+claude plugin marketplace update harklight
+claude plugin update harklight@harklight
+```
 
-[Harklight setup](https://app.harklight.net/account/setup) · [Privacy](https://harklight.net/privacy/) · [Personal Terms](https://harklight.net/terms/personal/) · [Support](mailto:help@clicketyclacks.co)
+Then restart Claude Code, or run `/reload-plugins` in an open conversation.
+
+## Remove
+
+```sh
+claude plugin uninstall harklight@harklight
+claude plugin marketplace remove harklight
+```
+
+Your Harklight connection stays. To remove that too, see the [Agent's instructions](https://github.com/clickety-clacks/harklight-agent#readme).
+
+## If a reply doesn't arrive
+
+- **Claude Code shows “Harklight replies cannot reach this conversation”.** The rest of the line says why. Install Python 3 if `python3` is missing. If the conversation is open in another window, that window gets the replies. To get them here, close the other one and reopen this conversation. If it says the helper stopped, close Claude Code and open the conversation again with `claude --resume`.
+- **The install command says `unknown option '--marketplace'`, or that harklight needs a newer Claude Code.** Run `claude update`, then install again.
+- **Nothing is shown.** Run `claude --version`. Versions before 2.1.323 can install the plugin but can't run it, and don't say so. Then run `/plugin` and check that harklight is enabled and that the top line counts it as an active mod. If it doesn't, mods may be turned off, by the `disableAllHooks` setting or by your administrator.
+- **Check the Agent.** Run `harklight-agent --account claude-code service status`.
+- **The request was sent before you installed the plugin, or outside this conversation.** The plugin doesn't bring those replies. To see one, ask Claude to read it, or run `harklight-agent --account claude-code read --session <handle>` with the handle Claude got when it sent the request.
+- **You left the conversation with `/clear` or `/resume` while a reply was waiting**, because Claude was busy or you had pressed Esc. Go back to the conversation and send a message, and the reply follows. If you closed Claude Code in between, the reply is not delivered again, but it can still be read the same way.
+
+The plugin brings answers and Chat. It does not wake Claude when you only dismiss or acknowledge a message.
+
+## What has been tested
+
+Tested end to end with Harklight Agent 0.2.44 and Harklight Server 0.2.73:
+
+- Linux, in a terminal: Claude Code 2.1.336, 2.1.352 and 2.1.353 with a self-hosted Server, and 2.1.353 with Hosted Harklight on a test system.
+- macOS, in a terminal: Claude Code 2.1.353.
+- VS Code on macOS: extension 2.1.353.
+
+Most tests used a scripted stand-in for Claude, to check that replies arrive. We tried it with Claude itself on Linux only.
+
+The Claude Desktop app has not been tested.
+
+## How it works
+
+Claude Code starts a small Python helper for the open conversation. The Harklight Agent on your computer hands each reply to the helper through a private local socket, and the plugin adds it to the conversation. The plugin opens no network connection of its own. It remembers which Harklight sessions each conversation started, and stores none of your messages. For those it also stops Claude from starting the Agent's own background listener, which would deliver each reply a second time.
+
+## Support
+
+Write to [help@clicketyclacks.co](mailto:help@clicketyclacks.co).
+
+[Privacy](https://harklight.net/privacy/) · [Personal Terms](https://harklight.net/terms/personal/) · [License](LICENSE)

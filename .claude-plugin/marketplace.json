@@ -1,0 +1,12 @@
+{
+  "name": "harklight",
+  "description": "Harklight plugins for Claude Code.",
+  "owner": {"name": "Clickety Clacks", "email": "help@clicketyclacks.co"},
+  "plugins": [
+    {
+      "name": "harklight",
+      "source": "./",
+      "description": "Harklight answers and Chat arrive in the Claude Code conversation that asked."
+    }
+  ]
+}

@@ -1,9 +1,1 @@
-{
-  "hooks": {
-    "SessionEnd": [
-      {"matcher": "clear|resume", "hooks": [
-        {"type": "mcp_tool", "server": "plugin:harklight:harklight", "tool": "session_end_cleanup"}
-      ]}
-    ]
-  }
-}
+{"modules": ["./register.js"]}
