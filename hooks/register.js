@@ -74,8 +74,10 @@ function runs(command, name) {
       const words = part.trim().split(/\s+/)
       const start = words.findIndex(word => /(^|\/)harklight-agent$/.test(word))
       const before = words.slice(0, Math.max(start, 0))
+      let at = start + 1 // the subcommand, after any options and their values
+      while (words[at]?.startsWith('--')) at += words[at].includes('=') ? 1 : 2
       return start >= 0 && before.every(word => /^(\w+=.*|if|then|do|while|until|!|\{|env|exec|nohup|time|timeout|[\d.]+[smh]?)$/.test(word)) &&
-        / --account[ =]claude-code( |$)/.test(words.join(' ')) && words.includes(name, start + 1)
+        / --account[ =]claude-code( |$)/.test(words.join(' ')) && words[at] === name
     })
 }
 
