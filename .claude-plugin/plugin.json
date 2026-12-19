@@ -1,8 +1,8 @@
 {
   "name": "harklight",
   "displayName": "Harklight",
-  "version": "0.1.1",
-  "description": "Receive Harklight answers and Chat in the open Claude Code conversation that sent the request.",
+  "version": "0.2.0",
+  "description": "Harklight answers and Chat arrive in the Claude Code conversation that asked.",
   "author": {"name": "Clickety Clacks", "url": "https://harklight.net"},
   "license": "MIT",
   "homepage": "https://harklight.net",
@@ -12,6 +12,6 @@
   "supportUrl": "https://harklight.net/privacy/",
   "privacyPolicyUrl": "https://harklight.net/privacy/",
   "termsOfServiceUrl": "https://harklight.net/terms/personal/",
-  "network": {"hosts": []},
-  "channels": [{"server": "harklight", "displayName": "Harklight"}]
+  "engines": {"claude-code": ">=2.1.336"},
+  "network": {"hosts": []}
 }
