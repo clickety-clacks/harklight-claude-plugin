@@ -28,7 +28,7 @@ Then start `claude`. In a conversation that is already open, run `/reload-plugin
 
 ### In VS Code
 
-1. Trust the folder in VS Code, then answer Claude's own question, “Trust this folder in Claude Code?”. Until you do, `/plugins` stays on “Loading plugins…”.
+1. Trust the folder. If the bottom left of the window says **Restricted Mode**, select it and choose **Trust**. If Claude then asks “Trust this folder in Claude Code?”, answer that too. Until you do, `/plugins` stays on “Loading plugins…”.
 2. In the Claude panel, run `/plugins`, open **Marketplaces** and add `clickety-clacks/harklight-claude-plugin`.
 3. Open **Plugins**, choose **Install** for Harklight, then **Install for you**. You don't need to restart.
 
@@ -74,12 +74,13 @@ The plugin brings answers and Chat. It does not wake Claude when you only dismis
 
 Tested end to end with Harklight Agent 0.2.44 and Harklight Server 0.2.73:
 
-- Linux, in a terminal: Claude Code 2.1.336, 2.1.352 and 2.1.353, with both a self-hosted Server and Hosted Harklight on a test system.
+- Linux, in a terminal: Claude Code 2.1.336, 2.1.352 and 2.1.353 with a self-hosted Server, and 2.1.353 with Hosted Harklight on a test system.
 - macOS, in a terminal: Claude Code 2.1.353.
 - VS Code on macOS: extension 2.1.353.
 
-<!-- PLATFORM RESULTS: fill in the Desktop result from the platform test before release. -->
-Not yet tested: the Claude Desktop app.
+Most tests used a scripted stand-in for Claude, to check that replies arrive. We tried it with Claude itself on Linux only.
+
+The Claude Desktop app has not been tested.
 
 ## How it works
 
