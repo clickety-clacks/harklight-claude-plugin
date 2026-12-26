@@ -66,7 +66,7 @@ Your Harklight connection stays. To remove that too, see the [Agent's instructio
 - **Nothing is shown.** Run `claude --version`. Versions before 2.1.323 can install the plugin but can't run it, and don't say so. Then run `/plugin` and check that harklight is enabled and that the top line counts it as an active mod. If it doesn't, mods may be turned off, by the `disableAllHooks` setting or by your administrator.
 - **Check the Agent.** Run `harklight-agent --account claude-code service status`.
 - **The request was sent before you installed the plugin, or outside this conversation.** The plugin doesn't bring those replies. To see one, ask Claude to read it, or run `harklight-agent --account claude-code read --session <handle>` with the handle Claude got when it sent the request.
-- **You left the conversation with `/clear` or `/resume` while a reply was waiting**, because Claude was busy or you had pressed Esc. Go back to the conversation and send a message, and the reply follows. If you closed Claude Code in between, the reply is not delivered again, but it can still be read the same way.
+- **You left the conversation with `/clear` or `/resume` while a reply was waiting**, because Claude was busy or you had pressed Esc. Go back to the conversation and send a message, and the reply follows. If you closed Claude Code in between, the reply arrives when you open the conversation again, as long as your Harklight Agent is one that waits for the plugin to confirm each reply (its release notes say so). An earlier Agent does not deliver the reply again, but it can still be read the same way.
 
 The plugin brings answers and Chat. Pressing **Seen** on a message or **No comment** on a request also starts a turn.
 
@@ -84,7 +84,7 @@ The Claude Desktop app has not been tested.
 
 ## How it works
 
-Claude Code starts a small Python helper for the open conversation. The Harklight Agent on your computer hands each reply to the helper through a private local socket, and the plugin adds it to the conversation. The plugin opens no network connection of its own. It remembers which Harklight sessions each conversation started, and stores none of your messages. For those it also stops Claude from starting the Agent's own background listener, which would deliver each reply a second time.
+Claude Code starts a small Python helper for the open conversation. The Harklight Agent on your computer hands each reply to the helper through a private local socket, and the plugin adds it to the conversation. When the reply has started a turn, the plugin tells the Agent. Until then the Agent keeps the reply and offers it again whenever the conversation is open, so a reply that Claude Code could not take yet is not lost. The plugin opens no network connection of its own. It remembers which Harklight sessions each conversation started and the IDs of the replies it has delivered, and stores none of your messages. For those it also stops Claude from starting the Agent's own background listener, which would deliver each reply a second time.
 
 ## Support
 

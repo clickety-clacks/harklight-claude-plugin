@@ -12,7 +12,9 @@ const NO_LISTENER = 'This command was not run. The message was sent from this co
 const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g
 
 let child = null // { id, token, ready } for the open conversation
-let held = []    // replies not delivered yet, tried again after each turn
+// Every reply offered here, by its ID: { key, id, text, state }. A reply is `entering`
+// while Claude Code has it, `held` when it was refused, and `started` once its turn began.
+const replies = new Map()
 
 // ---- What Claude and the user read
 
@@ -88,13 +90,52 @@ async function serviceRuns($) {
   try { return (await $.process.run([...AGENT, 'service', 'status'])).exitCode === 0 } catch { return false }
 }
 
-async function submit($, id, text) {
-  // A reply belongs to the conversation that asked, never to the one opened since.
-  if ((await $.session.id()) !== id) { held.push({ id, text }); return }
+// The Agent keeps a reply until it is told that the reply started a turn, and offers it
+// again with the same ID whenever the conversation's helper comes back. So a reply that
+// is refused, or still waiting when Claude Code closes, is not lost, and the IDs kept
+// here and in $.store stop one that already started a turn from starting another.
+// An earlier Agent offers each reply once and waits for no confirmation, as before.
+
+async function confirm($, reply) {
+  if (child?.id !== reply.id || !child.token) return
+  // If this fails, the Agent offers the reply again and is told then.
+  try { await $.process.send({ token: child.token, text: reply.key + '\n' }) } catch {}
+}
+
+async function enter($, reply) {
+  reply.state = 'entering'
   let reason
-  try { reason = (await $.prompt.submit({ text }))?.drop ?? '' } catch (error) { reason = String(error?.message ?? error) }
+  // A reply belongs to the conversation that asked, never to the one opened since.
+  if ((await $.session.id()) !== reply.id) reason = 'its conversation is not open'
+  else {
+    try {
+      const drop = (await $.prompt.submit({ text: reply.text }))?.drop
+      reason = drop === undefined ? '' : drop || 'refused'
+    } catch (error) { reason = String(error?.message ?? error) || 'refused' }
+  }
   $.ui.log('reply ' + (reason || 'delivered'), { to: 'debug' })
-  if (reason.includes('nobody has sent input since') || reason.includes('removed from the queue before it ran')) held.push({ id, text })
+  // Whatever the reason, a refused reply started no turn: try again after the next turn.
+  if (reason) { reply.state = 'held'; return }
+  reply.state = 'started'
+  reply.text = ''
+  try { await $.store.set(reply.key, true) } catch {} // `replies` still has it
+  await confirm($, reply)
+}
+
+async function receive($, me, { id: key, session, update }) {
+  let reply = replies.get(key)
+  if (!reply) {
+    reply = { key, id: me.id, text: '', state: 'entering' }
+    replies.set(key, reply) // before the first wait, so the same reply offered again finds it
+    try {
+      if (await $.store.get(key)) reply.state = 'started'
+      else reply.text = describe(update, session, await titleOf($, update.data))
+    } catch (error) { replies.delete(key); throw error }
+    // Not awaited: this settles when the reply's turn starts.
+    if (reply.state !== 'started') { void enter($, reply); return }
+  }
+  if (reply.state === 'started') await confirm($, reply)
+  else if (reply.state === 'held') void enter($, reply)
 }
 
 async function listen($, me, ready) {
@@ -114,9 +155,7 @@ async function listen($, me, ready) {
     buffer = lines.pop()
     for (const line of lines) {
       if (line === 'ready') { ready(true); continue }
-      const { session, update } = JSON.parse(line)
-      // Not awaited: this settles when the reply's turn starts.
-      void submit($, me.id, describe(update, session, await titleOf($, update.data)))
+      await receive($, me, JSON.parse(line))
     }
   }
 }
@@ -125,10 +164,12 @@ async function start($) {
   let ready
   const me = { id: await $.session.id(), token: null, ready: new Promise(resolve => { ready = resolve }) }
   child = me
-  listen($, me, ready).catch(error => {
+  listen($, me, ready).catch(async error => {
     ready(false)
     if (child === me) child = null
     $.ui.log('Harklight replies cannot reach this conversation: ' + String(error?.message ?? error))
+    // Nothing reads the helper now. End it, so its sockets stop taking replies.
+    if (me.token) try { await $.process.end({ token: me.token }) } catch {}
   })
 }
 
@@ -157,9 +198,7 @@ export function register(on) {
     return next(e)
   })
   on('turn.complete', async ($, e, next) => {
-    const retry = held
-    held = []
-    for (const { id, text } of retry) void submit($, id, text)
+    for (const reply of replies.values()) if (reply.state === 'held') void enter($, reply)
     return next(e)
   })
   on('prompt.context', async ($, e, next) => {
