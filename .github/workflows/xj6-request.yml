@@ -1,0 +1,19 @@
+name: Request XJ-6
+run-name: Request XJ-6 for ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record the pushed plugin revision
+        run: printf '%s\n' "$GITHUB_SHA" > plugin.sha
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xj6-request
+          path: plugin.sha

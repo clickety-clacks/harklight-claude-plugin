@@ -91,3 +91,26 @@ Claude Code starts a small Python helper for the open conversation. The Harkligh
 Write to [help@clicketyclacks.co](mailto:help@clicketyclacks.co).
 
 [Privacy](https://harklight.net/privacy/) · [Personal Terms](https://harklight.net/terms/personal/) · [License](LICENSE)
+
+## Running the plugin change journey
+
+Every push to `main` runs **Request XJ-6**. Its `xj6-request` artifact contains
+`plugin.sha`, the full plugin commit for that push. The workflow reports request
+creation. The AG-21b journey result comes from the Linux fixture.
+
+Download the request from its push run and confirm that the SHA matches the
+run's head commit. Arrange exclusive access with the fixture owner and stage
+the request in the freshly reset, provisioned guest. With the existing
+Harklight E2E harness, its resolved chat tuple, and the matching Agent suite,
+run this inside the guest:
+
+```sh
+e2e/run-xj6 plugin.sha /path/to/harklight-e2e /path/to/tuple.json /path/to/harklight-agent /path/to/new-output
+```
+
+The command passes the requested SHA to the native Agent leg. It reports the
+AG-21b outcome alongside the leg status and verifies the resolved plugin
+commit. Retain the native leg and journey reports before the fixture owner
+resets the guest without a key and shuts it down. For the private Hosted leg,
+stage the same plugin commit using the existing Hosted source-archive procedure
+and run its `e2e/stack/xj6-hosted` entry. Fixture admission is manual.

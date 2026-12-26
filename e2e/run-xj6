@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Run the existing Agent leg on the admitted Linux fixture for one plugin request."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("request", type=Path, help="plugin.sha from the main push workflow")
+    parser.add_argument("harness", type=Path, help="harklight-e2e checkout")
+    parser.add_argument("tuple", type=Path, help="resolved tuple.json with the chat Agent leg")
+    parser.add_argument("agent", type=Path, help="Agent suite checkout for the tuple")
+    parser.add_argument("output", type=Path, help="new directory for the native run evidence")
+    args = parser.parse_args()
+
+    revision = args.request.read_text().strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        parser.error("plugin.sha must contain one full Git commit ID")
+
+    args.output.mkdir(parents=True)
+    env = dict(os.environ, HARKLIGHT_E2E_CLAUDE_PLUGIN_REF=revision)
+    subprocess.run([args.harness.resolve() / "lib/leg.sh", args.tuple.resolve(), "agent",
+                    args.agent.resolve(), args.output.resolve()], env=env, check=True)
+
+    leg = json.loads((args.output / "leg.json").read_text())
+    print(f"Agent leg: {leg['status']} (suite exit {leg.get('exit_code')}), evidence: {args.output}")
+    result = args.output / "result/result.json"
+    rows = json.loads(result.read_text())["operations"] if result.exists() else []
+    journey = [row for row in rows if row["name"].split()[:1] == ["AG-21b"]]
+    status = journey[0]["status"] if len(journey) == 1 else "missing or ambiguous"
+    print(f"AG-21b: {status} (requested plugin {revision})")
+    resolved = f"Claude Code plugin {revision} at {revision}" in (leg.get("note") or "").split("; ")
+    if not resolved:
+        print("The Agent leg did not record checkout of the requested plugin commit.", file=sys.stderr)
+    return 0 if resolved and status == "pass" and leg["status"] == "passed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
