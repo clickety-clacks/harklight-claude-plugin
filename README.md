@@ -108,9 +108,13 @@ run this inside the guest:
 e2e/run-xj6 plugin.sha /path/to/harklight-e2e /path/to/tuple.json /path/to/harklight-agent /path/to/new-output
 ```
 
-The command passes the requested SHA to the native Agent leg. It reports the
-AG-21b outcome alongside the leg status and verifies the resolved plugin
-commit. Retain the native leg and journey reports before the fixture owner
+The command first runs that commit's own **Check A** on a fresh clone of the
+commit: the customer tree must be clean, with its receipt bound to the commit's
+tree, and the same tree with a planted synthetic private address must be
+blocked. Both receipts are kept under `check-a/` in the output directory. It
+then passes the requested SHA to the native Agent leg, reports the AG-21b
+outcome alongside the leg status, and verifies the resolved plugin commit. The
+command succeeds only when Check A and AG-21b both pass. Retain the native leg and journey reports before the fixture owner
 resets the guest without a key and shuts it down. For the private Hosted leg,
 stage the same plugin commit using the existing Hosted source-archive procedure
 and run its `e2e/stack/xj6-hosted` entry. Fixture admission is manual.
