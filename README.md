@@ -130,3 +130,5 @@ as compact JSON with sorted keys, ASCII escaping, and a trailing newline.
 These receipts describe the exact tested tree; a changed candidate needs a new
 clean run. The checker adapts the existing Harklight Agent and Server mechanical
 reference rules to this source-tree payload.
+
+Staging mirror: 100.64.0.7
