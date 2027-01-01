@@ -6,6 +6,7 @@ check_customer_references.py, plus harklight-server's newer reference rules.
 Only the internal-reference scan applies to this source-tree payload.
 """
 import argparse
+import codecs
 import hashlib
 import ipaddress
 import json
@@ -37,7 +38,20 @@ def private_address(value):
         return False
 
 
-PRIVATE_NAMES = set(['2c8c4f00dee0bb25cb5cda2ef243456e7fa9a11dbb37a24b159d3c35177a0393', '34831eccb70007e3ed06bb8ba0e2c80e661c440d09fb6513c96cd1fdeb5c57cc', '8b3d8d8d557b66d3a2524117171e1ad4cb6affb18b29f5ef2196755736d649ef', 'b6ff9914366deb5d4d4a43d7d44c85ec462977d28600694816168ff707ade897', 'c0d93ea09e20eb4c5ca5b8f26dead01bd67c5599fadc8ceb44ba7e24d48722fc', 'd2f447346a412ee95872a46a3e2fa1348d08af52ff6ab3edd4dc48ed30c8660a', 'e5f3fb38acf855bcada5710aad0bb6ef29e18a4a71e646df138d4e0fa88c66c2', 'fe05771a3d1c86c1f2849cb099d8f5377f65e461ba999dbacf8337cdd501743e'])
+PRIVATE_NAMES = {
+    '2c8c4f00dee0bb25cb5cda2ef243456e7fa9a11dbb37a24b159d3c35177a0393',
+    '34831eccb70007e3ed06bb8ba0e2c80e661c440d09fb6513c96cd1fdeb5c57cc',
+    '425f582e5c8a6b5a980f2cfe36b5f057b8052c7ba70ff2c9802c8f5ccf2178af',
+    '833dc869548f1c4cf789a9fed733def2aae92697070cb31066b883ea6f91d4aa',
+    '8b3d8d8d557b66d3a2524117171e1ad4cb6affb18b29f5ef2196755736d649ef',
+    'b6ff9914366deb5d4d4a43d7d44c85ec462977d28600694816168ff707ade897',
+    'c0d93ea09e20eb4c5ca5b8f26dead01bd67c5599fadc8ceb44ba7e24d48722fc',
+    'c6c2307ac025abfed680cb646bc38ca3c3d6e02662a0f2faa143dcff22268a49',
+    'c9bc5884fe86a6255d97633cb65e61d4a73f7eca69206fdfdc692d5bc6c6ec67',
+    'd2f447346a412ee95872a46a3e2fa1348d08af52ff6ab3edd4dc48ed30c8660a',
+    'e5f3fb38acf855bcada5710aad0bb6ef29e18a4a71e646df138d4e0fa88c66c2',
+    'fe05771a3d1c86c1f2849cb099d8f5377f65e461ba999dbacf8337cdd501743e',
+}
 
 # Keep the inherited patterns readable without embedding host-specific paths.
 HOST_PATH = re.compile(
@@ -114,7 +128,13 @@ def inventory():
         data = git('cat-file', 'blob', oid)
         row = dict(file=name, mode=mode, sha256=hashlib.sha256(data).hexdigest())
         try:
-            content = data.decode('utf-8')
+            if data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+                encoding = 'utf-32'
+            elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+                encoding = 'utf-16'
+            else:
+                encoding = 'utf-8-sig'
+            content = data.decode(encoding)
             if '\0' in content:
                 raise UnicodeError('NUL bytes')
         except UnicodeError:
