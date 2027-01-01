@@ -114,3 +114,4 @@ commit. Retain the native leg and journey reports before the fixture owner
 resets the guest without a key and shuts it down. For the private Hosted leg,
 stage the same plugin commit using the existing Hosted source-archive procedure
 and run its `e2e/stack/xj6-hosted` entry. Fixture admission is manual.
+
