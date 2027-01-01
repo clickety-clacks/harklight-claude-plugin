@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the existing Agent leg on the admitted Linux fixture for one plugin request."""
+"""Run Check A and the existing Agent leg on the admitted Linux fixture for one plugin request."""
 import argparse
 import json
 import os
@@ -7,6 +7,53 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
+
+PLUGIN = "https://github.com/clickety-clacks/harklight-claude-plugin"
+# A synthetic shared-address-space reference, split so this file stays clean under Check A.
+PLANTED = "100.64." + "0.7"
+
+
+def check_a(clone, revision, output):
+    """Run the revision's own Check A on its tree; return the exit code and receipt."""
+    event = output.with_suffix(".event.json")
+    event.write_text(json.dumps({"number": 0, "pull_request": {
+        "head": {"sha": revision}, "base": {"sha": revision}}}))
+    code = subprocess.run([sys.executable, "-I", "scripts/check_customer_references.py",
+                           "--event", str(event), "--output", str(output)], cwd=clone).returncode
+    return code, json.loads(output.read_text()) if output.exists() else {}
+
+
+def check_a_journey(revision, evidence):
+    """The customer tree at the requested commit is clean, and a planted reference is blocked."""
+    evidence.mkdir()
+    with tempfile.TemporaryDirectory() as work:
+        clone = Path(work) / "plugin"
+        subprocess.run(["git", "clone", "-q", PLUGIN, str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--detach", revision], check=True)
+        tree = subprocess.check_output(["git", "-C", str(clone), "rev-parse", "HEAD^{tree}"], text=True).strip()
+        if not (clone / "scripts/check_customer_references.py").is_file():
+            print(f"Check A: plugin {revision} has no scripts/check_customer_references.py", file=sys.stderr)
+            return False
+        code, receipt = check_a(clone, revision, evidence / "receipt.json")
+        clean = (code == 0 and receipt.get("clean") is True and receipt.get("findings") == []
+                 and receipt.get("candidate_tree_sha") == tree and receipt.get("candidate_merge_commit") == revision
+                 and receipt.get("pr_head_sha") == revision and receipt.get("inventory"))
+        print(f"Check A on plugin {revision} (tree {tree}): {'clean' if clean else 'not clean'}")
+
+        planted = clone / "docs/planted-reference.md"
+        planted.parent.mkdir(exist_ok=True)
+        planted.write_text(f"Connect to http://{PLANTED}:8080 for the helper.\n")
+        subprocess.run(["git", "-C", str(clone), "add", str(planted)], check=True)
+        subprocess.run(["git", "-C", str(clone), "-c", "user.name=e2e", "-c", "user.email=e2e@invalid",
+                        "commit", "-q", "-m", "Plant a synthetic reference"], check=True)
+        code, receipt = check_a(clone, revision, evidence / "planted-receipt.json")
+        quotes = {(row["file"], row["quote"]) for row in receipt.get("findings", [])}
+        blocked = (code == 1 and receipt.get("clean") is False
+                   and ("docs/planted-reference.md", PLANTED) in quotes
+                   and {name for name, _ in quotes} == {"docs/planted-reference.md"})
+        print(f"Check A with a planted {PLANTED}: {'blocked' if blocked else 'NOT blocked'}")
+    return clean and blocked
 
 
 def main():
@@ -23,6 +70,8 @@ def main():
         parser.error("plugin.sha must contain one full Git commit ID")
 
     args.output.mkdir(parents=True)
+    boundary = check_a_journey(revision, args.output / "check-a")
+
     env = dict(os.environ, HARKLIGHT_E2E_CLAUDE_PLUGIN_REF=revision)
     subprocess.run([args.harness.resolve() / "lib/leg.sh", args.tuple.resolve(), "agent",
                     args.agent.resolve(), args.output.resolve()], env=env, check=True)
@@ -37,7 +86,7 @@ def main():
     resolved = f"Claude Code plugin {revision} at {revision}" in (leg.get("note") or "").split("; ")
     if not resolved:
         print("The Agent leg did not record checkout of the requested plugin commit.", file=sys.stderr)
-    return 0 if resolved and status == "pass" and leg["status"] == "passed" else 1
+    return 0 if boundary and resolved and status == "pass" and leg["status"] == "passed" else 1
 
 
 if __name__ == "__main__":
