@@ -1,0 +1,26 @@
+name: Customer boundary
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-a:
+    name: Check A
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.number }}/merge
+      - name: Scan the complete candidate tree
+        run: python3 scripts/check_customer_references.py --event "$GITHUB_EVENT_PATH" --output "$RUNNER_TEMP/check-a/receipt.json"
+      - name: Upload candidate receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-a-receipt
+          path: ${{ runner.temp }}/check-a/receipt.json
+          if-no-files-found: error

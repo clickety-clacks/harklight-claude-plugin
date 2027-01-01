@@ -114,3 +114,19 @@ commit. Retain the native leg and journey reports before the fixture owner
 resets the guest without a key and shuts it down. For the private Hosted leg,
 stage the same plugin commit using the existing Hosted source-archive procedure
 and run its `e2e/stack/xj6-hosted` entry. Fixture admission is manual.
+
+## Customer boundary check
+
+Pull requests to `main` run **Check A** on the candidate merge tree. Because the
+marketplace installs the whole repository, the check inventories every tracked
+file with its SHA-256, scans text for internal references, and records non-text
+files by digest. Any unresolved finding fails the check.
+
+The run uploads `check-a-receipt`, containing `receipt.json`: the candidate tree
+and merge commit, pull request head and base commits, pull request number, file
+inventory and its digest, findings, and clean status. The log prints the tree
+SHA and receipt SHA-256. The inventory digest hashes the sorted inventory array
+as compact JSON with sorted keys, ASCII escaping, and a trailing newline.
+These receipts describe the exact tested tree; a changed candidate needs a new
+clean run. The checker adapts the existing Harklight Agent and Server mechanical
+reference rules to this source-tree payload.
